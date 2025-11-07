@@ -350,7 +350,7 @@ export function AdminDashboard() {
     setDeleting(true);
     try {
       const res = await api.delete(
-        "/admin/suppliers/${deletingSupplier.supplier_Id}"
+        `/admin/suppliers/${deletingSupplier.supplier_Id}`
       );
       if (res.data.success) {
         showToast("success", "Supplier deactivated");

@@ -269,7 +269,7 @@ export function Dashboard() {
 
     try {
       const response = await api.patch(
-        "/users/orders/details/${updateOrderDetailId}",
+        `/users/orders/details/${updateOrderDetailId}`,
         {
           quantity: parseInt(updateQuantity),
         }
@@ -292,7 +292,7 @@ export function Dashboard() {
 
   const handleDeleteOrder = async () => {
     try {
-      const response = await api.delete("/users/orders/${deleteOrderId}");
+      const response = await api.delete(`/users/orders/${deleteOrderId}`);
       if (response.data.success) {
         showMessage("success", "Order deleted successfully!");
         setShowDeleteOrderModal(false);
@@ -443,8 +443,7 @@ export function Dashboard() {
   };
 
   const getProductName = (sparePart_id) => {
-    const product = products.find((p) => p.sparePart_Id === sparePart_id);
-    return product ? product.sparePartName : `Product ID: ${sparePart_id}`;
+    return sparePart_id;
   };
 
   const openUpdateModal = (orderDetailId) => {
@@ -1330,7 +1329,7 @@ export function Dashboard() {
                         <Table size="sm">
                           <thead>
                             <tr>
-                              <th>Product</th>
+                              <th>Product ID</th>
                               <th>Quantity</th>
                               <th>Price</th>
                               <th>Status</th>
@@ -1340,9 +1339,9 @@ export function Dashboard() {
                           <tbody>
                             {order.details?.map((detail) => (
                               <tr key={detail.orderDetailsID}>
-                                <td>{getProductName(detail.sparePart_id)}</td>
+                                <td>{detail.sparePart_Id}</td>
                                 <td>{detail.quantity}</td>
-                                <td>₹{detail.price}</td>
+                                <td>₹{detail.pricePerUnit}</td>
                                 <td>
                                   <Badge
                                     bg={

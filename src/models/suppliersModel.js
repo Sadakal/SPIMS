@@ -1,8 +1,8 @@
 import { pool } from "../configs/dbConfig.js";
 
 export async function createSupplier(supplier) {
-  const sql = `INSERT INTO suppliers (supplier_name, email, password, role_id, phone, state, city, createdAt, updatedAt, isActive, isApproved)
-               VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), 1, 0)`;
+  const sql = `INSERT INTO suppliers (supplier_name, email, password, role_id, phone, state, city, isActive)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 1)`;
   const params = [
     supplier.supplier_name,
     supplier.email,
@@ -49,7 +49,7 @@ export async function updateSupplier(supplier_Id, data) {
   if (fields.length === 0) return await findById(supplier_Id);
   const sql = `UPDATE suppliers SET ${fields.join(
     ", "
-  )}, updatedAt = NOW() WHERE supplier_Id = ?`;
+  )} WHERE supplier_Id = ?`;
   values.push(supplier_Id);
   await pool.execute(sql, values);
   return findById(supplier_Id);
@@ -57,7 +57,7 @@ export async function updateSupplier(supplier_Id, data) {
 
 export async function softDeleteSupplier(supplier_Id) {
   await pool.execute(
-    "UPDATE suppliers SET isActive = 0, updatedAt = NOW() WHERE supplier_Id = ?",
+    "UPDATE suppliers SET isActive = 0 WHERE supplier_Id = ?",
     [supplier_Id]
   );
 }

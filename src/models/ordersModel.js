@@ -26,7 +26,14 @@ export async function getOrderById(orderId) {
 }
 
 export async function getOrdersByUser(user_id) {
-  const [orders] = await pool.execute('SELECT * FROM orders WHERE user_id = ?', [user_id]);
+  const [orders] = await pool.execute('SELECT * FROM orders WHERE user_Id = ?', [user_id]);
+  
+  // Get details for each order
+  for (let order of orders) {
+    const [details] = await pool.execute('SELECT * FROM orderdetails WHERE orderId = ?', [order.orderId]);
+    order.details = details;
+  }
+  
   return orders;
 }
 

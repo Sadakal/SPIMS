@@ -7,7 +7,13 @@ import {
   Badge,
   Spinner,
   Alert,
+  Button,
+  Modal,
+  Table,
+  Form,
 } from "react-bootstrap";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import api from "../../utils/api";
 
 // Import local images
@@ -187,9 +193,32 @@ function getPartImage(part) {
 }
 
 export function Parts() {
+  const navigate = useNavigate();
   const [parts, setParts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  
+  // Cart state
+  const [cart, setCart] = useState([]);
+  const [showCartModal, setShowCartModal] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState(null);
+
+  // Check authentication
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const userData = localStorage.getItem("user");
+    
+    if (token && userData) {
+      try {
+        const parsedUser = JSON.parse(userData);
+        setUser(parsedUser);
+        setIsLoggedIn(true);
+      } catch (error) {
+        console.error("Error parsing user data:", error);
+      }
+    }
+  }, []);
 
   // Load parts from API
   useEffect(() => {
@@ -211,6 +240,109 @@ export function Parts() {
 
     fetchParts();
   }, []);
+
+  // Cart functions
+  const addToCart = (part) => {
+    if (!isLoggedIn) {
+      toast.error("Please login to add items to cart");
+      navigate("/login");
+      return;
+    }
+
+    if (user?.role !== "USER") {
+      toast.error("Only users can add items to cart");
+      return;
+    }
+
+    const existingItem = cart.find(item => item.sparePart_Id === part.sparePart_Id);
+    
+    if (existingItem) {
+      if (existingItem.quantity >= part.quantityInStock) {
+        toast.warning("Cannot add more items than available in stock");
+        return;
+      }
+      setCart(cart.map(item =>
+        item.sparePart_Id === part.sparePart_Id
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      ));
+    } else {
+      setCart([...cart, {
+        sparePart_Id: part.sparePart_Id,
+        sparePartName: part.sparePartName,
+        price: part.price,
+        quantity: 1,
+        maxStock: part.quantityInStock
+      }]);
+    }
+    
+    toast.success(`${part.sparePartName} added to cart`);
+  };
+
+  const removeFromCart = (sparePart_Id) => {
+    setCart(cart.filter(item => item.sparePart_Id !== sparePart_Id));
+    toast.info("Item removed from cart");
+  };
+
+  const updateCartQuantity = (sparePart_Id, newQuantity) => {
+    if (newQuantity <= 0) {
+      removeFromCart(sparePart_Id);
+      return;
+    }
+
+    const item = cart.find(item => item.sparePart_Id === sparePart_Id);
+    if (item && newQuantity > item.maxStock) {
+      toast.warning("Cannot exceed available stock");
+      return;
+    }
+
+    setCart(cart.map(item =>
+      item.sparePart_Id === sparePart_Id
+        ? { ...item, quantity: newQuantity }
+        : item
+    ));
+  };
+
+  const getTotalAmount = () => {
+    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+  };
+
+  const handleCheckout = async () => {
+    if (cart.length === 0) {
+      toast.warning("Cart is empty");
+      return;
+    }
+
+    try {
+      const orderItems = cart.map(item => ({
+        sparePart_id: item.sparePart_Id,
+        quantity: item.quantity,
+        price: item.price
+      }));
+
+      const response = await api.post("/users/orders", {
+        items: orderItems
+      });
+
+      if (response.data.success) {
+        toast.success("Order placed successfully!");
+        setCart([]);
+        setShowCartModal(false);
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      console.error("Error placing order:", error);
+      toast.error(error.response?.data?.message || "Failed to place order");
+    }
+  };
+
+  const getCartItemCount = () => {
+    return cart.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const isInCart = (sparePart_Id) => {
+    return cart.some(item => item.sparePart_Id === sparePart_Id);
+  };
 
   // Show loading spinner
   if (loading) {
@@ -243,6 +375,25 @@ export function Parts() {
             Browse our complete inventory of spare parts
           </p>
         </Col>
+        {isLoggedIn && user?.role === "USER" && (
+          <Col xs="auto">
+            <Button
+              variant="primary"
+              onClick={() => setShowCartModal(true)}
+              className="position-relative"
+            >
+              🛒 Cart
+              {getCartItemCount() > 0 && (
+                <Badge
+                  bg="danger"
+                  className="position-absolute top-0 start-100 translate-middle rounded-pill"
+                >
+                  {getCartItemCount()}
+                </Badge>
+              )}
+            </Button>
+          </Col>
+        )}
       </Row>
 
       {/* Parts Grid - 4 cards per row */}
@@ -311,11 +462,47 @@ export function Parts() {
                     )}
                   </Card.Text>
 
-                  {/* Price */}
+                  {/* Price and Add to Cart */}
                   <div className="mt-auto pt-3">
-                    <h5 className="text-danger fw-bold mb-0">
+                    <h5 className="text-danger fw-bold mb-2">
                       ₹{part.price ? part.price.toLocaleString() : "N/A"}
                     </h5>
+                    
+                    {isLoggedIn && user?.role === "USER" ? (
+                      isInCart(part.sparePart_Id) ? (
+                        <div className="d-flex align-items-center gap-2">
+                          <Button
+                            variant="outline-danger"
+                            size="sm"
+                            onClick={() => removeFromCart(part.sparePart_Id)}
+                          >
+                            Remove
+                          </Button>
+                          <span className="small">
+                            In Cart: {cart.find(item => item.sparePart_Id === part.sparePart_Id)?.quantity}
+                          </span>
+                        </div>
+                      ) : (
+                        <Button
+                          variant="success"
+                          size="sm"
+                          onClick={() => addToCart(part)}
+                          disabled={part.quantityInStock === 0}
+                          className="w-100"
+                        >
+                          Add to Cart
+                        </Button>
+                      )
+                    ) : (
+                      <Button
+                        variant="outline-secondary"
+                        size="sm"
+                        onClick={() => navigate("/login")}
+                        className="w-100"
+                      >
+                        Login to Purchase
+                      </Button>
+                    )}
                   </div>
                 </Card.Body>
               </Card>
@@ -323,6 +510,85 @@ export function Parts() {
           ))}
         </Row>
       )}
+
+      {/* Cart Modal */}
+      <Modal show={showCartModal} onHide={() => setShowCartModal(false)} size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title>Shopping Cart ({getCartItemCount()} items)</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {cart.length === 0 ? (
+            <Alert variant="info">Your cart is empty</Alert>
+          ) : (
+            <Table striped bordered hover>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Price</th>
+                  <th>Quantity</th>
+                  <th>Total</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cart.map((item) => (
+                  <tr key={item.sparePart_Id}>
+                    <td>{item.sparePartName}</td>
+                    <td>₹{item.price}</td>
+                    <td>
+                      <div className="d-flex align-items-center gap-2">
+                        <Button
+                          variant="outline-secondary"
+                          size="sm"
+                          onClick={() => updateCartQuantity(item.sparePart_Id, item.quantity - 1)}
+                        >
+                          -
+                        </Button>
+                        <span>{item.quantity}</span>
+                        <Button
+                          variant="outline-secondary"
+                          size="sm"
+                          onClick={() => updateCartQuantity(item.sparePart_Id, item.quantity + 1)}
+                          disabled={item.quantity >= item.maxStock}
+                        >
+                          +
+                        </Button>
+                      </div>
+                    </td>
+                    <td>₹{(item.price * item.quantity).toLocaleString()}</td>
+                    <td>
+                      <Button
+                        variant="outline-danger"
+                        size="sm"
+                        onClick={() => removeFromCart(item.sparePart_Id)}
+                      >
+                        Remove
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colSpan="3"><strong>Total Amount:</strong></td>
+                  <td><strong>₹{getTotalAmount().toLocaleString()}</strong></td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </Table>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setShowCartModal(false)}>
+            Continue Shopping
+          </Button>
+          {cart.length > 0 && (
+            <Button variant="primary" onClick={handleCheckout}>
+              Place Order (₹{getTotalAmount().toLocaleString()})
+            </Button>
+          )}
+        </Modal.Footer>
+      </Modal>
     </Container>
   );
 }
