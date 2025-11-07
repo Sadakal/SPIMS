@@ -93,7 +93,7 @@ export function AdminDashboard() {
     if (section === "parts") loadParts();
     if (section === "orders") loadOrders();
     if (section === "requests") loadRequests();
-  }, [authChecked, section, loadUsers]);
+  }, [authChecked, section, loadUsers, loadSuppliers, loadParts, loadOrders, loadRequests]);
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -370,9 +370,9 @@ export function AdminDashboard() {
   const [partsModal, setPartsModal] = useState(false);
   const [editingPart, setEditingPart] = useState(null);
   const [partData, setPartData] = useState({
-    partName: "",
+    sparePartName: "",
     description: "",
-    pricePerUnit: "",
+    price: "",
     quantityInStock: "",
   });
   const [partErrors, setPartErrors] = useState({});
@@ -398,9 +398,9 @@ export function AdminDashboard() {
   const openCreatePart = () => {
     setEditingPart(null);
     setPartData({
-      partName: "",
+      sparePartName: "",
       description: "",
-      pricePerUnit: "",
+      price: "",
       quantityInStock: "",
     });
     setPartErrors({});
@@ -410,9 +410,9 @@ export function AdminDashboard() {
   const openEditPart = (p) => {
     setEditingPart(p);
     setPartData({
-      partName: p.partName || "",
+      sparePartName: p.sparePartName || "",
       description: p.description || "",
-      pricePerUnit: p.pricePerUnit ?? "",
+      price: p.price ?? "",
       quantityInStock: p.quantityInStock ?? "",
     });
     setPartErrors({});
@@ -421,9 +421,9 @@ export function AdminDashboard() {
 
   const validatePart = () => {
     const v = {};
-    if (!partData.partName?.trim()) v.partName = "Part name is required";
-    if (partData.pricePerUnit === "" || isNaN(Number(partData.pricePerUnit)))
-      v.pricePerUnit = "Enter a valid number";
+    if (!partData.sparePartName?.trim()) v.sparePartName = "Part name is required";
+    if (partData.price === "" || isNaN(Number(partData.price)))
+      v.price = "Enter a valid number";
     if (
       partData.quantityInStock === "" ||
       isNaN(Number(partData.quantityInStock))
@@ -440,7 +440,7 @@ export function AdminDashboard() {
     try {
       const payload = {
         ...partData,
-        pricePerUnit: Number(partData.pricePerUnit),
+        price: Number(partData.price),
         quantityInStock: Number(partData.quantityInStock),
       };
       if (editingPart) {
@@ -908,9 +908,9 @@ export function AdminDashboard() {
                         parts.map((p) => (
                           <tr key={p.sparePart_Id}>
                             <td>{p.sparePart_Id}</td>
-                            <td>{p.partName}</td>
+                            <td>{p.sparePartName}</td>
                             <td>{p.description || "-"}</td>
-                            <td>{p.pricePerUnit}</td>
+                            <td>{p.price}</td>
                             <td>{p.quantityInStock}</td>
                             <td className="d-flex gap-2">
                               <Button
@@ -1430,15 +1430,15 @@ export function AdminDashboard() {
             <Form.Group className="mb-3">
               <Form.Label>Name</Form.Label>
               <Form.Control
-                name="partName"
-                value={partData.partName}
+                name="sparePartName"
+                value={partData.sparePartName}
                 onChange={(e) =>
-                  setPartData((prev) => ({ ...prev, partName: e.target.value }))
+                  setPartData((prev) => ({ ...prev, sparePartName: e.target.value }))
                 }
-                isInvalid={!!partErrors.partName}
+                isInvalid={!!partErrors.sparePartName}
               />
               <Form.Control.Feedback type="invalid">
-                {partErrors.partName}
+                {partErrors.sparePartName}
               </Form.Control.Feedback>
             </Form.Group>
             <Form.Group className="mb-3">
@@ -1459,18 +1459,18 @@ export function AdminDashboard() {
                 <Form.Group className="mb-3">
                   <Form.Label>Price</Form.Label>
                   <Form.Control
-                    name="pricePerUnit"
-                    value={partData.pricePerUnit}
+                    name="price"
+                    value={partData.price}
                     onChange={(e) =>
                       setPartData((prev) => ({
                         ...prev,
-                        pricePerUnit: e.target.value,
+                        price: e.target.value,
                       }))
                     }
-                    isInvalid={!!partErrors.pricePerUnit}
+                    isInvalid={!!partErrors.price}
                   />
                   <Form.Control.Feedback type="invalid">
-                    {partErrors.pricePerUnit}
+                    {partErrors.price}
                   </Form.Control.Feedback>
                 </Form.Group>
               </Col>
