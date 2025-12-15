@@ -18,6 +18,7 @@ export function Footer() {
               <h6 className="mb-0 fw-semibold text-dark">
                 Spare Parts Inventory
                 Hello World
+                Hello I am a new line
               </h6>
             </div>
             <small className="text-muted d-block mt-1">
